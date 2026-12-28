@@ -47,10 +47,11 @@ window.PRECOS = {
   cerveja_corona:           "9,000"  /* 코로나 Corona */,
   cerveja_heineken:         "9,000"  /* 하이네켄 Heineken */,
   cerveja_guinness:         "10,000"  /* 기네스 Guinness */,
-  bebida_agua_gas:          "5,000"  /* 탄산수 Sparkling Water */,
   bebida_coca_zero:         "3,500"  /* 제로콜라 Zero-Cola */,
   bebida_coca:              "3,500"  /* 코카콜라 Coca-Cola */,
   bebida_sprite:            "3,500"  /* 스프라이트 Sprite */,
+  bebida_fanta_laranja:     "3,500",  /* 환타 오렌지 Fanta Orange */
+  bebida_fanta_uva:         "3,500",  /* 환타 포도 Fanta Grape */
   bebida_guarana:           "5,000"  /* 과라나 Guarana */,
   bebida_suco_laranja:      "5,000"  /* 오렌지주스 Orange Juice */,
   bebida_suco_manga:        "5,000"  /* 망고주스 Mango Juice */
