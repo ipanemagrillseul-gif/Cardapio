@@ -29,12 +29,18 @@ const nomes={};let cart={},enviando=false;try{cart=JSON.parse(sessionStorage.get
 const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
 $('mesa').textContent=valida?mesa:'?';$('aviso').hidden=valida;$('call').disabled=!valida;
 const qs={};
-for(const [titulo,itens] of CATALOGO){$('lista').append(el('h2',titulo));
+// Almoço: dias de semana até 14:30 (horário de Seul). Depois disso, só jantar.
+function horaDoAlmoco(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+ return !/Sat|Sun/.test(p.weekday)&&p.hour*60+ +p.minute<=14*60+30}
+const almoco=horaDoAlmoco();
+setInterval(()=>{if(horaDoAlmoco()!==almoco)location.reload()},30000);
+for(const [titulo,itens,tag] of CATALOGO){if(tag&&(tag==='almoco')!==almoco)continue;$('lista').append(el('h2',titulo));
  for(const [id,ko,en] of itens){nomes[id]=[ko,en];
   const r=el('div',null,'it'),n=el('div',ko);n.append(el('small',en));
   const menos=el('button','−'),q=el('span','','q'),mais=el('button','+');qs[id]=q;
   menos.onclick=()=>muda(id,-1);mais.onclick=()=>muda(id,1);menos.disabled=mais.disabled=!valida;
   r.append(n,el('span',P[id]||'','pr'),menos,q,mais);$('lista').append(r)}}
+for(const id in cart)if(!nomes[id])delete cart[id];
 function muda(id,d){const v=Math.max(0,Math.min(20,(cart[id]||0)+d));if(v)cart[id]=v;else delete cart[id];pinta()}
 function pinta(){for(const id in qs)qs[id].textContent=cart[id]||0;const n=Object.values(cart).reduce((a,b)=>a+b,0);
  $('ver').disabled=!n||!valida;$('ver').textContent='주문 확인 · Review order'+(n?' ('+n+')':'');try{sessionStorage.setItem('c'+mesa,JSON.stringify(cart))}catch(e){}}
@@ -45,7 +51,7 @@ async function grava(tipo,itens){
  const t=new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000));
  await Promise.race([addDoc(collection(db,'pedidos'),{mesa,tipo,itens,status:'novo',criado:serverTimestamp()}),t])}
 const falha=['전송하지 못했습니다. 직원에게 말씀해 주세요.','Not sent. Please tell our staff.'];
-$('enviar').onclick=async()=>{if(enviando)return;enviando=true;$('enviar').disabled=true;
+$('enviar').onclick=async()=>{if(horaDoAlmoco()!==almoco){location.reload();return}if(enviando)return;enviando=true;$('enviar').disabled=true;
  try{await grava('pedido',cart);cart={};pinta();janela(['✅ 주문이 전달되었습니다','Your order has been sent'],false)}
  catch(e){console.error(e);janela(falha,false)}enviando=false};
 $('call').onclick=async()=>{$('call').disabled=true;
