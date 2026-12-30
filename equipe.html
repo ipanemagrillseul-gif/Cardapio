@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ipanema · 직원 Staff</title>
+<style>
+body{margin:0;background:#111018;color:#fff;font-family:system-ui,"Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:640px;margin:auto;padding:12px 14px 110px}
+button,input{font:inherit}button{cursor:pointer;border:1px solid #ffc800;background:none;color:#ffc800;border-radius:10px;padding:10px 14px}
+button.ok{background:#ffc800;color:#111018;font-weight:700}button:disabled{opacity:.4}
+header{position:sticky;top:0;background:#0f0340;border-bottom:2px solid #ffc800;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2}
+h2{color:#ffc800;font-size:16px;border-bottom:1px solid #ffc800;padding-bottom:6px;margin:26px 0 6px}
+small{color:#bbb}[hidden]{display:none!important}
+input{display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ffc800;background:#fff;color:#000}
+.c{border:2px solid #ffc800;border-radius:12px;padding:12px;margin:12px 0;background:#181527}.c.chamar{background:#4a1c1c}.c.old{opacity:.55;border-width:1px}
+.c h3{margin:0 0 6px;font-size:24px;color:#ffc800;display:flex;justify-content:space-between}.c h3 small{font-size:13px}.c p{margin:4px 0;font-size:17px}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}#off{background:#a32020;padding:10px;text-align:center}
+</style></head><body>
+<header><b>직원 화면 · Staff <span id="n"></span></b><span><button id="som" hidden>🔕 알림 켜기 Sound</button> <button id="sair" hidden>Logout</button></span></header>
+<div id="off" hidden>⚠️ 연결 끊김 · Offline — 새 주문이 안 올 수 있어요 / new orders may not arrive</div>
+<main><form id="f" hidden><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="senha" type="password" placeholder="비밀번호 · Password" autocomplete="current-password" required><button class="ok">로그인 · Login</button><p id="erro"></p></form>
+<div id="novos"></div><div id="feitos"></div></main>
+<script src="precos.js"></script><script src="catalogo.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,query,orderBy,limit,onSnapshot,updateDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBesYBQKE_snuxPhG6HA6LkJFzLBKcojkQ",authDomain:"ipanema-pedidos.firebaseapp.com",projectId:"ipanema-pedidos",storageBucket:"ipanema-pedidos.firebasestorage.app",messagingSenderId:"240447527001",appId:"1:240447527001:web:9ce4694eb62ec68051f948"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),P=window.PRECOS||{};
+const nomes={};CATALOGO.forEach(g=>g[1].forEach(([id,ko,en])=>nomes[id]=ko+' / '+en));
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+let ac=null,parar=null,pend=0;
+function bip(){if(!ac)return;ac.resume();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=988;g.gain.value=.4;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.16)});navigator.vibrate&&navigator.vibrate([200,100,200])}
+async function acordado(){try{await navigator.wakeLock.request('screen')}catch(e){}}
+$('som').onclick=()=>{ac=ac||new AudioContext();bip();acordado();$('som').textContent='🔔 ON'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac){ac.resume();acordado()}});
+setInterval(()=>{if(pend)bip()},20000);
+$('f').onsubmit=async e=>{e.preventDefault();$('erro').textContent='';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('senha').value)}catch(x){$('erro').textContent='로그인 실패 · Login failed ('+x.code+')'}};
+$('sair').onclick=()=>signOut(auth);
+function cartao(d){const x=d.data(),novo=x.status==='novo';const c=el('div',null,'c'+(x.tipo==='chamar'?' chamar':'')+(novo?'':' old'));
+ const h=el('h3',x.mesa);h.append(el('small',x.criado?x.criado.toDate().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}):''));c.append(h);
+ if(x.tipo==='chamar')c.append(el('p','🔔 직원 호출 · Staff call'));
+ for(const [id,q] of Object.entries(x.itens||{})){const n=Math.floor(Number(q));c.append(el('p',nomes[id]&&n>0&&n<=20?n+' × '+nomes[id]:'⚠️ 확인 필요 · Check with table'))}
+ const r=el('div',null,'row'),bt=(t,s,cl)=>{const b=el('button',t,cl);b.onclick=()=>updateDoc(d.ref,{status:s}).catch(()=>alert('Error'));r.append(b)};
+ if(novo){bt('취소 · Cancel','cancelado');bt('✓ 완료 · Done','feito','ok')}else{c.append(el('small',x.status==='feito'?'완료 Done':'취소 Cancelled'));bt('↩ 되돌리기 · Undo','novo')}
+ c.append(r);return c}
+onAuthStateChanged(auth,u=>{$('f').hidden=!!u;$('som').hidden=$('sair').hidden=!u;if(parar){parar();parar=null}
+ $('novos').replaceChildren();$('feitos').replaceChildren();pend=0;$('n').textContent='';$('off').hidden=true;if(!u)return;
+ let primeiro=true;const vistos=new Set();
+ parar=onSnapshot(query(collection(db,'pedidos'),orderBy('criado','desc'),limit(60)),{includeMetadataChanges:true},s=>{
+  $('off').hidden=!s.metadata.fromCache;
+  const novos=s.docs.filter(d=>d.data().status==='novo').reverse(),outros=s.docs.filter(d=>d.data().status!=='novo').slice(0,15);
+  const chegou=novos.some(d=>!vistos.has(d.id));novos.forEach(d=>vistos.add(d.id));
+  if(chegou&&!primeiro)bip();if(!s.metadata.fromCache)primeiro=false;
+  pend=novos.length;$('n').textContent=pend?'('+pend+')':'';
+  $('novos').replaceChildren(...(pend?novos.map(cartao):[el('p','대기 중인 주문 없음 · No pending orders')]));
+  $('feitos').replaceChildren(el('h2','최근 처리 · Recent'),...outros.map(cartao));
+ },e=>{$('novos').replaceChildren(el('p','⚠️ 권한 없음 · No permission ('+e.code+')'))})});
+</script></body></html>
