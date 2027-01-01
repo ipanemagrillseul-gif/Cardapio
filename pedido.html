@@ -1,61 +1,72 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ipanema Grill · 주문 Order</title>
-<style>
-body{margin:0;background:#111018;color:#fff;font-family:system-ui,"Noto Sans KR",sans-serif;word-break:keep-all}
-main{max-width:640px;margin:auto;padding:12px 14px 110px}
-button,input{font:inherit}button{cursor:pointer;border:1px solid #ffc800;background:none;color:#ffc800;border-radius:10px;padding:10px 14px}
-button.ok{background:#ffc800;color:#111018;font-weight:700}button:disabled{opacity:.4}
-header{position:sticky;top:0;background:#0f0340;border-bottom:2px solid #ffc800;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2}
-h2{color:#ffc800;font-size:16px;border-bottom:1px solid #ffc800;padding-bottom:6px;margin:26px 0 6px}
-small{color:#bbb}[hidden]{display:none!important}
-.it{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff14}.it>div{flex:1;min-width:0}.it small{display:block}
-.pr{font-weight:700;white-space:nowrap}.it button{width:38px;height:38px;padding:0;font-size:20px}.q{min-width:20px;text-align:center;font-weight:700}
-#bar{position:fixed;left:0;right:0;bottom:0;background:#0f0340;border-top:2px solid #ffc800;padding:12px 14px}#bar button{width:100%;font-size:17px}
-#ov{position:fixed;inset:0;background:#000c;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px}
-#box{background:#181527;border:2px solid #ffc800;border-radius:14px;padding:18px;width:100%;max-width:420px;max-height:85vh;overflow:auto}
-#box .row{display:flex;gap:10px;margin-top:16px}#box .row button{flex:1}a{color:#ffc800}
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ipanema Grill · 주문 Order</title>
+<link rel="stylesheet" href="estilo.css?v=3"><style>
+.item{display:flex;gap:12px;align-items:center}.item .info{flex:1;min-width:0}.item img{width:46px;height:96px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+.item .pr{color:var(--ouro);font-weight:800;margin-top:6px}.carnes{font-size:12px;color:var(--mut);margin-top:6px}
+nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
+.qt{display:flex;align-items:center;gap:8px}.qt button{width:40px;height:40px;padding:0;font-size:22px;border-radius:99px}.qt b{min-width:18px;text-align:center}
+.esp{border-color:var(--ouro);background:linear-gradient(150deg,#3a2d05,var(--card) 65%)}.selo{font-size:11px;background:var(--ouro);color:#111;border-radius:6px;padding:2px 6px;font-weight:800}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%)}
+#bar button{display:block;width:100%;max-width:616px;margin:auto;padding:15px;font-size:17px;box-shadow:0 6px 18px #0009}
+#ov{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+#box{background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;max-height:85vh;overflow:auto}
 </style></head><body>
-<header><div><b>IPANEMA GRILL</b><br><small>테이블 · Table <b id="mesa">?</b></small></div><button id="call">🔔 직원 호출<br>Call staff</button></header>
-<main><p id="aviso" hidden>테이블의 QR 코드를 스캔해 주세요.<br>Please scan the QR code on your table.</p><p><a href="index.html">📖 메뉴판 보기 · View menu</a></p><div id="lista"></div></main>
-<div id="bar"><button class="ok" id="ver" disabled>주문 확인 · Review order</button></div>
-<div id="ov" hidden><div id="box"><div id="txt"></div><div class="row"><button id="fechar">닫기 · Close</button><button class="ok" id="enviar">주문하기 · Send</button></div></div></div>
-<script src="precos.js"></script><script src="catalogo.js"></script>
+<div class="top"><header><div><b>IPANEMA GRILL</b><br><small>테이블 Table <b id="mesa">?</b></small> <span id="tempo"></span></div><button id="call">🔔 직원 호출<br>Call staff</button></header><nav id="abas"></nav></div>
+<main><p id="aviso" class="aviso" hidden>테이블의 QR 코드를 스캔해 주세요.<br>Please scan the QR code on your table.</p><div id="lista"></div><p style="text-align:center"><a id="menu" href="index.html">📖 메뉴판 보기 · View full menu</a></p></main>
+<div id="bar" hidden><button class="ok" id="ver"></button></div>
+<div id="ov" hidden><div id="box"><div id="txt"></div><div class="row"><button id="fechar">닫기 · Close</button><button class="ok" id="enviar">주문하기 · Order</button></div></div></div>
+<script src="precos.js?v=3"></script><script src="catalogo.js?v=3"></script><script src="fotos.js?v=3"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getFirestore,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
-const firebaseConfig={apiKey:"AIzaSyBesYBQKE_snuxPhG6HA6LkJFzLBKcojkQ",authDomain:"ipanema-pedidos.firebaseapp.com",projectId:"ipanema-pedidos",storageBucket:"ipanema-pedidos.firebasestorage.app",messagingSenderId:"240447527001",appId:"1:240447527001:web:9ce4694eb62ec68051f948"};
-const db=getFirestore(initializeApp(firebaseConfig)),$=id=>document.getElementById(id),P=window.PRECOS||{};
-const mesa=(new URLSearchParams(location.search).get('m')||'').toUpperCase(),valida=MESAS.includes(mesa);
-const nomes={};let cart={},enviando=false;try{cart=JSON.parse(sessionStorage.getItem('c'+mesa))||{}}catch(e){}
-const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
-$('mesa').textContent=valida?mesa:'?';$('aviso').hidden=valida;$('call').disabled=!valida;
-const qs={};
-// Almoço: dias de semana até 14:30 (horário de Seul). Depois disso, só jantar.
-function horaDoAlmoco(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
- return !/Sat|Sun/.test(p.weekday)&&p.hour*60+ +p.minute<=14*60+30}
-const almoco=horaDoAlmoco();
-setInterval(()=>{if(horaDoAlmoco()!==almoco)location.reload()},30000);
-for(const [titulo,itens,tag] of CATALOGO){if(tag&&(tag==='almoco')!==almoco)continue;$('lista').append(el('h2',titulo));
- for(const [id,ko,en] of itens){nomes[id]=[ko,en];
-  const r=el('div',null,'it'),n=el('div',ko);n.append(el('small',en));
-  const menos=el('button','−'),q=el('span','','q'),mais=el('button','+');qs[id]=q;
-  menos.onclick=()=>muda(id,-1);mais.onclick=()=>muda(id,1);menos.disabled=mais.disabled=!valida;
-  r.append(n,el('span',P[id]||'','pr'),menos,q,mais);$('lista').append(r)}}
-for(const id in cart)if(!nomes[id])delete cart[id];
-function muda(id,d){const v=Math.max(0,Math.min(20,(cart[id]||0)+d));if(v)cart[id]=v;else delete cart[id];pinta()}
-function pinta(){for(const id in qs)qs[id].textContent=cart[id]||0;const n=Object.values(cart).reduce((a,b)=>a+b,0);
- $('ver').disabled=!n||!valida;$('ver').textContent='주문 확인 · Review order'+(n?' ('+n+')':'');try{sessionStorage.setItem('c'+mesa,JSON.stringify(cart))}catch(e){}}
-function janela(linhas,podeEnviar){$('txt').replaceChildren(...linhas.map(l=>el('p',l)));$('enviar').hidden=!podeEnviar;$('enviar').disabled=false;$('ov').hidden=false}
-$('ver').onclick=()=>janela(['테이블 · Table '+mesa,...Object.entries(cart).filter(([id])=>nomes[id]).map(([id,q])=>q+' × '+nomes[id][0]+' / '+nomes[id][1])],true);
-$('fechar').onclick=()=>$('ov').hidden=true;
-async function grava(tipo,itens){
- const t=new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000));
- await Promise.race([addDoc(collection(db,'pedidos'),{mesa,tipo,itens,status:'novo',criado:serverTimestamp()}),t])}
-const falha=['전송하지 못했습니다. 직원에게 말씀해 주세요.','Not sent. Please tell our staff.'];
-$('enviar').onclick=async()=>{if(horaDoAlmoco()!==almoco){location.reload();return}if(enviando)return;enviando=true;$('enviar').disabled=true;
- try{await grava('pedido',cart);cart={};pinta();janela(['✅ 주문이 전달되었습니다','Your order has been sent'],false)}
- catch(e){console.error(e);janela(falha,false)}enviando=false};
-$('call').onclick=async()=>{$('call').disabled=true;
- try{await grava('chamar',{});janela(['🔔 직원을 호출했습니다','Staff has been called'],false)}catch(e){console.error(e);janela(falha,false)}
- setTimeout(()=>$('call').disabled=false,30000)};
+import {getFirestore,collection,addDoc,doc,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
+import {firebaseConfig,LOJA,$,el,btn,NOMES,won,preco,relogio} from "./comum.js?v=3";
+const db=getFirestore(initializeApp(firebaseConfig)),FOTOS=window.FOTOS||{};
+const mesa=(new URLSearchParams(location.search).get("m")||"").toUpperCase(),valida=MESAS.includes(mesa);
+// almoço: dias de semana até 14:30 (Seul)
+function ehAlmoco(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return !/Sat|Sun/.test(p.weekday)&&p.hour*60+ +p.minute<=870}
+const almoco=ehAlmoco(),periodo=almoco?"almoco":"jantar";
+const grupos=CATALOGO.filter(g=>!g.periodo||g.periodo===periodo);
+const disp={};grupos.forEach(g=>g.i.forEach(([id])=>disp[id]=1));
+const ler=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}},gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cart=ler("c"+mesa,{}),meus=ler("m"+mesa,[]).filter(p=>Date.now()-p.t<3*3600e3),inicio=null,aba="churrasco",enviando=false;
+for(const id in cart)if(!disp[id])delete cart[id];
+$("mesa").textContent=valida?mesa:"?";$("aviso").hidden=valida;$("call").disabled=!valida;
+$("menu").href="index.html"+(valida?"?loja="+LOJA+"&m="+mesa:"");
+const ABAS=[["churrasco","슈하스코<br>Churrasco"],["steak","스테이크<br>Steak"],["drinks","음료<br>Drinks"],["wine","와인<br>Wine"],["kids","키즈<br>Kids"],["meus","내 주문<br>My order"]];
+for(const [k,t] of ABAS){const b=btn("",()=>{aba=k;pinta();scrollTo(0,0)});b.innerHTML=t;b.dataset.k=k;$("abas").append(b)}
+const total=c=>Object.entries(c).reduce((a,[id,q])=>a+preco(id)*q,0);
+const linhas=c=>Object.entries(c).filter(([id])=>NOMES[id]).map(([id,q])=>{const r=el("div",null,"linha");r.append(el("p",q+" × "+NOMES[id].ko+" / "+NOMES[id].en),el("b",won(preco(id)*q)));return r});
+function muda(id,d){const v=Math.max(0,Math.min(20,(cart[id]||0)+d));if(v)cart[id]=v;else delete cart[id];gravar("c"+mesa,cart);pinta()}
+function item(id,ko,en){const c=el("div",null,"card item"+(id.endsWith("_especial")?" esp":""));
+ if(FOTOS[id]){const i=el("img");i.src=FOTOS[id];i.alt="";c.append(i)}
+ const n=el("div",null,"info");if(id.endsWith("_especial"))n.append(el("span","스페셜 SPECIAL","selo"));
+ n.append(el("h3",ko),el("small",en));
+ if(SEQ[id])n.append(el("div",SEQ[id].split(" ").map(k=>CARNES[k][1]).join(" · "),"carnes"));
+ n.append(el("div",won(preco(id)),"pr"));
+ const q=el("div",null,"qt"),m=btn("−",()=>muda(id,-1)),p=btn("+",()=>muda(id,1));m.disabled=!valida||!cart[id];p.disabled=!valida;
+ if(cart[id])q.append(m,el("b",cart[id]));q.append(p);c.append(n,q);return c}
+function pinta(){
+ [...$("abas").children].forEach(b=>b.classList.toggle("on",b.dataset.k===aba));
+ const L=$("lista");L.replaceChildren();
+ if(aba==="meus"){if(!meus.length)L.append(el("p","아직 주문이 없습니다 · No orders yet"));
+  else{L.append(el("h2","이 휴대폰에서 보낸 주문 · Sent from this phone"));for(const p of [...meus].reverse()){const c=el("div",null,"card");c.append(el("small",new Date(p.t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})),...linhas(p.itens));L.append(c)}}}
+ else for(const g of grupos.filter(g=>g.aba===aba)){L.append(el("h2",g.t));g.i.forEach(([id,ko,en])=>L.append(item(id,ko,en)))}
+ const n=Object.values(cart).reduce((a,b)=>a+b,0);$("bar").hidden=!n||!valida;$("ver").textContent="🛒 "+n+" · 주문 확인 Review · "+won(total(cart))}
+// tempo da mesa
+function tempo(){$("tempo").replaceChildren(...(inicio&&Date.now()-inicio.toMillis()<3*3600e3?[relogio(inicio)]:[]))}
+async function lerMesa(){if(!valida||document.hidden)return;try{const s=await getDoc(doc(db,"mesas",LOJA+"_"+mesa));inicio=s.exists()?s.data().inicio:null;tempo()}catch(e){console.error(e)}}
+lerMesa();setInterval(lerMesa,30000);document.addEventListener("visibilitychange",lerMesa);
+setInterval(()=>{if(ehAlmoco()!==almoco)location.reload()},30000);
+// janela (o botão voltar do celular fecha a janela)
+const abre=(filhos,envia)=>{$("txt").replaceChildren(...filhos);$("enviar").hidden=!envia;$("enviar").disabled=false;if($("ov").hidden){history.pushState({ov:1},"");$("ov").hidden=false}};
+const fecha=()=>{if(!$("ov").hidden)history.back()};addEventListener("popstate",()=>$("ov").hidden=true);
+$("fechar").onclick=fecha;
+$("ver").onclick=()=>{const t=el("div",null,"linha");t.append(el("h3","합계 Total"),el("h3",won(total(cart))));abre([el("h2","테이블 · Table "+mesa),...linhas(cart),t],true)};
+async function grava(tipo,itens){const limite=new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),10000));
+ await Promise.race([addDoc(collection(db,"pedidos"),{loja:LOJA,mesa,tipo,itens,status:"novo",criado:serverTimestamp()}),limite])}
+const falha=()=>[el("p","전송하지 못했습니다. 직원에게 말씀해 주세요."),el("p","Not sent. Please tell our staff.")];
+$("enviar").onclick=async()=>{if(enviando)return;if(ehAlmoco()!==almoco){location.reload();return}enviando=true;$("enviar").disabled=true;
+ try{const itens={...cart};await grava("pedido",itens);meus.push({t:Date.now(),itens});gravar("m"+mesa,meus);cart={};gravar("c"+mesa,cart);pinta();abre([el("h3","✅ 주문이 전달되었습니다"),el("p","Your order has been sent")],false)}
+ catch(e){console.error(e);abre(falha(),false)}enviando=false};
+$("call").onclick=async()=>{$("call").disabled=true;try{await grava("chamar",{});abre([el("h3","🔔 직원을 호출했습니다"),el("p","Staff has been called")],false)}catch(e){console.error(e);abre(falha(),false)}setTimeout(()=>$("call").disabled=false,30000)};
 pinta();
 </script></body></html>

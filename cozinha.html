@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ipanema · 그릴 Grill</title>
+<link rel="stylesheet" href="estilo.css?v=3"><style>
+main{max-width:1100px}#lista{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.card{margin:0}
+.mesa{font-size:40px;font-weight:900;color:var(--ouro)}.tempo{font-size:20px}.menu{font-size:16px;font-weight:700;margin:8px 0}
+.carnes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.carnes button{text-align:left;color:#fff;border-color:#ffffff40;font-size:17px;font-weight:700}
+.carnes button.feito{background:#2b7a4b;border-color:#2b7a4b}
+</style></head><body>
+<div class="top"><header><b>🔥 그릴 Grill · Churrasqueiro · 신촌</b><span><button id="som" hidden>🔕 Sound</button> <button id="sair" hidden>Logout</button></span></header></div>
+<main><form id="f" hidden><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="senha" type="password" placeholder="비밀번호 · Password" autocomplete="current-password" required><button class="ok">로그인 · Login</button><p id="erro"></p></form><div id="lista"></div></main>
+<script src="precos.js?v=3"></script><script src="catalogo.js?v=3"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,doc,query,where,orderBy,onSnapshot,updateDoc,increment,Timestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {firebaseConfig,LOJA,$,el,btn,NOMES,qtd,inicioDoDia,relogio,restam,bip,ligarSom} from "./comum.js?v=3";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let pedidos=[],mesas={},parar=[],dia=0,vistos=null;
+ligarSom($("som"));
+const marca=(m,k,v)=>updateDoc(doc(db,"mesas",LOJA+"_"+m),{["servido."+k]:v}).catch(e=>alert("Not saved ("+e.code+")"));
+function cartao(m){const x=mesas[m],c=el("div",null,"card"),h=el("div",null,"linha");h.append(el("span",m,"mesa"),relogio(x.inicio));c.append(h);
+ const soma={};pedidos.filter(p=>p.status==="confirmado"&&p.sessao===x.sessao).forEach(p=>{for(const id in p.itens)if(SEQ[id]||id.startsWith("kids"))soma[id]=(soma[id]||0)+qtd(p.itens[id])});
+ const ordem=[];for(const id in soma){c.append(el("div",soma[id]+" × "+(NOMES[id]?NOMES[id].ko+" / "+NOMES[id].en:id),"menu"));(SEQ[id]||"").split(" ").forEach(k=>k&&!ordem.includes(k)&&ordem.push(k))}
+ ordem.sort((a,b)=>Object.keys(CARNES).indexOf(a)-Object.keys(CARNES).indexOf(b));
+ const g=el("div",null,"carnes");for(const k of ordem){const n=(x.servido||{})[k]||0,b=btn("",()=>marca(m,k,increment(1)),n?"feito":"");b.append(el("div",(n?"✓"+n+" ":"")+CARNES[k][0]),el("small",CARNES[k][1]));g.append(b)}c.append(g);
+ if(x.servido&&Object.keys(x.servido).length){const r=el("div",null,"row");r.append(btn("↺ 표시 지우기 · Clear marks",()=>updateDoc(doc(db,"mesas",LOJA+"_"+m),{servido:{}}).catch(e=>alert(e.code))));c.append(r)}
+ return c}
+function pinta(){const com=m=>pedidos.some(p=>p.status==="confirmado"&&p.sessao===mesas[m].sessao&&Object.keys(p.itens||{}).some(id=>SEQ[id]||id.startsWith("kids")));
+ const l=Object.keys(mesas).filter(com).sort((a,b)=>restam(mesas[a].inicio)-restam(mesas[b].inicio));
+ $("lista").replaceChildren(...(l.length?l.map(cartao):[el("p","대기 중인 테이블 없음 · No tables")]));return l}
+function avisa(){const l=pinta(),agora=new Set(pedidos.filter(p=>p.status==="confirmado").map(p=>p.id));if(vistos&&[...agora].some(i=>!vistos.has(i)))bip();vistos=agora}
+function ouvir(){parar.forEach(f=>f());vistos=null;dia=+inicioDoDia();
+ const falhou=e=>{$("lista").replaceChildren(el("p","⚠️ 권한 없음 · No permission ("+e.code+")"))};
+ parar=[onSnapshot(query(collection(db,"pedidos"),where("criado",">=",Timestamp.fromDate(inicioDoDia())),orderBy("criado","desc")),s=>{pedidos=s.docs.map(d=>({id:d.id,...d.data()}));if(s.metadata.fromCache)pinta();else avisa()},falhou),
+  onSnapshot(collection(db,"mesas"),s=>{mesas={};s.docs.forEach(d=>{const x=d.data({serverTimestamps:"estimate"});if(x.loja===LOJA)mesas[x.mesa]=x});pinta()},falhou)]}
+setInterval(()=>{if(!parar.length)return;if(+inicioDoDia()!==dia)ouvir();else pinta()},20000);
+$("f").onsubmit=async e=>{e.preventDefault();$("erro").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("senha").value)}catch(x){$("erro").textContent="로그인 실패 · Login failed ("+x.code+")"}};
+$("sair").onclick=()=>signOut(auth).then(()=>location.reload());
+onAuthStateChanged(auth,u=>{$("f").hidden=!!u;$("som").hidden=$("sair").hidden=!u;if(u)ouvir()});
+</script></body></html>

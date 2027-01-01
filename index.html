@@ -36,4 +36,9 @@ an.onfinish=function(){if(!ida)troca(id);f.remove();if(folha===f)folha=null}}
 function fimDeSemana(){return /Sat|Sun/.test(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short'}).format(new Date()))}
 function esconde(){var a=document.querySelector('#home a[href="#almoco"]');a.style.display=fimDeSemana()?'none':''}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)show()});
-addEventListener('hashchange',show);show()</script></body></html>
+addEventListener('hashchange',show);show()</script><script>/* botão de pedido quando o QR traz a mesa */
+(function(){var m=(new URLSearchParams(location.search).get('m')||'').toUpperCase();if(!/^(T([1-9]|1[0-6])|R[1-9])$/.test(m))return;
+var a=document.createElement('a');a.href='pedido.html?loja=sinchon&m='+m;a.textContent='🛎 주문하기 · Order ('+m+')';
+a.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:500px;margin:auto;background:#ffc800;color:#111;font:800 18px system-ui;text-align:center;padding:15px;border-radius:14px;text-decoration:none;box-shadow:0 6px 18px #0009';
+document.body.appendChild(a);document.body.style.paddingBottom='90px'})();</script>
+</body></html>
