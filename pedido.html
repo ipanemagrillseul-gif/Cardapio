@@ -6,7 +6,15 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 .qt{display:flex;align-items:center;gap:8px}.qt button{width:40px;height:40px;padding:0;font-size:22px;border-radius:99px}.qt b{min-width:18px;text-align:center}
 .card.item{transition:transform .18s ease-in,border-color .15s}.card.sel{border:2px solid var(--ouro);background:linear-gradient(150deg,#3a2d05,var(--card) 65%)}
 .card.vira{transform:perspective(900px) rotateY(90deg)}.card.flip{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.selo{display:inline-block;font-size:17px;background:var(--ouro);color:#111;border-radius:8px;padding:4px 10px;font-weight:900;margin-bottom:8px}
+/* especial: azul do menu impresso, moldura fina dupla e título entre filetes */
+.item.esp{position:relative;flex-direction:column;text-align:center;gap:10px;padding:22px 18px 18px;background:radial-gradient(120% 90% at 50% 0,#251069,#0f0340 70%);border:1px solid #ffc80099}
+.item.esp::before{content:"";position:absolute;inset:6px;border:1px solid #ffc80045;border-radius:11px;pointer-events:none}
+.item.esp.sel{border:2px solid var(--ouro);background:radial-gradient(120% 90% at 50% 0,#36198f,#140552 70%)}
+.item.esp>*{position:relative}.item.esp .info{align-self:stretch}.item.esp .qt{justify-content:center}
+.titulo{display:flex;align-items:center;gap:10px;color:var(--ouro);font:700 22px "Noto Serif KR",Batang,serif;justify-content:center;white-space:nowrap}
+.titulo::before,.titulo::after{content:"";flex:1;max-width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--ouro))}.titulo::after{transform:scaleX(-1)}
+.sub{color:var(--ouro);font-size:10px;letter-spacing:.42em;padding-left:.42em;margin:3px 0 12px;opacity:.85}
+.verso{text-align:left}.verso .en{border-top:1px solid #ffc80055;margin-top:14px;padding-top:12px}
 .dica{font-size:12px;color:var(--ouro);opacity:.8;margin-top:8px}
 .verso{display:block}.verso p{margin:8px 0;font-size:14px;line-height:1.45}.verso h4{margin:12px 0 4px;color:var(--ouro);font-size:12px}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%)}
@@ -46,14 +54,15 @@ const DESC={
  churrasco:["꼬치에 끼워 숯불에 구운 브라질식 바베큐","Brazilian barbecue grilled on skewers over charcoal."],
  steak:["그릴에 하나씩 정성을 다해 구운 스테이크","Steaks grilled one by one with care."]};
 const viradas=new Set();
-function verso(id,ko,en){const v=el("div",null,"info verso"),d=DESC[id.endsWith("_especial")?"especial":/_(steak|A|B)$/.test(id)?"steak":"churrasco"];
- v.append(el("h3",ko),el("small",en),el("p",d[0]),el("p",d[1]),el("h4","고기 · MEATS"),el("p",SEQ[id].split(" ").map(k=>CARNES[k][0]+" "+CARNES[k][1]).join(" · ")));
- if(id.endsWith("_rodizio"))v.append(el("p","* 스테이크는 1회 더 리필 가능합니다 · Steak can be refilled once more."));
- v.append(el("h4","기본 제공 · INCLUDED"),el("p","소고기볶음밥 · 야채샐러드 · 감자샐러드 · 비나그래찌 · 무 피클 · 구운파인애플 · 이과수커피"),el("p","Fried rice · Vegetable salad · Potato salad · Vinagrete · Radish pickles · Grilled pineapple · Iguacu coffee"),
-  el("p","⏱ 이용시간 80분 · Service time 80 minutes"),el("small","원산지 · 소고기: 호주산, 미국산 / 닭고기: 브라질 / 소세지: 국내산돈육 / 파인애플: 미국산, 필리핀 / 김치, 쌀, 야채: 국내산"),el("div","↻ 돌아가기 · Tap to turn back","dica"));return v}
-function item(id,ko,en){const virada=viradas.has(id),c=el("div",null,"card item"+(cart[id]||virada?" sel":"")+(SEQ[id]?" flip":""));
+function verso(id,ko,en){const v=el("div",null,"info verso"),d=DESC[id.endsWith("_especial")?"especial":/_(steak|A|B)$/.test(id)?"steak":"churrasco"],carnes=i=>SEQ[id].split(" ").map(k=>CARNES[k][i]).join(" · ");
+ const bloco=(i,cls,nome,t)=>{const s=el("div",null,cls);s.append(el("h3",nome),el("p",d[i]),el("h4",t.carnes),el("p",carnes(i)));
+  if(id.endsWith("_rodizio"))s.append(el("p",t.refil));s.append(el("h4",t.incluso),el("p",t.itens),el("p",t.tempo),el("small",t.origem));return s};
+ v.append(bloco(0,"ko",ko,{carnes:"고기",refil:"* 스테이크는 1회 더 리필 가능합니다.",incluso:"기본 제공",itens:"소고기볶음밥 · 야채샐러드 · 감자샐러드 · 비나그래찌 · 무 피클 · 구운파인애플 · 이과수커피",tempo:"⏱ 이용시간 80분",origem:"원산지 · 소고기: 호주산, 미국산 / 닭고기: 브라질 / 소세지: 국내산돈육 / 파인애플: 미국산, 필리핀 / 김치, 쌀, 모든 야채: 국내산"}),
+  bloco(1,"en",en,{carnes:"MEATS",refil:"* Steak can be refilled once more.",incluso:"INCLUDED",itens:"Fried rice · Vegetable salad · Potato salad · Vinagrete (onion salad) · Radish pickles · Grilled pineapple · Iguacu coffee",tempo:"⏱ Service time 80 minutes",origem:"Origin · Beef: Australia, USA / Chicken: Brazil / Sausage: Korean pork / Pineapple: USA, Philippines / Kimchi, rice and all vegetables: Korea"}),
+  el("div","↻ 돌아가기 · Tap to turn back","dica"));return v}
+function item(id,ko,en){const virada=viradas.has(id),c=el("div",null,"card item"+(id.endsWith("_especial")?" esp":"")+(cart[id]||virada?" sel":"")+(SEQ[id]?" flip":""));
  if(FOTOS[id]){const i=el("img");i.src=FOTOS[id];i.alt="";c.append(i)}
- let n;if(virada)n=verso(id,ko,en);else{n=el("div",null,"info");if(id.endsWith("_especial"))n.append(el("div","스페셜 메뉴 SPECIAL MENU","selo"));
+ let n;if(virada)n=verso(id,ko,en);else{n=el("div",null,"info");if(id.endsWith("_especial"))n.append(el("div","스페셜 메뉴","titulo"),el("div","SPECIAL MENU","sub"));
   n.append(el("h3",ko),el("small",en),el("div",won(preco(id)),"pr"));if(SEQ[id])n.append(el("div","↻ 눌러서 설명 보기 · Tap for details","dica"))}
  const q=el("div",null,"qt"),m=btn("−",()=>muda(id,-1)),p=btn("+",()=>muda(id,1));m.disabled=!valida||!cart[id];p.disabled=!valida;
  if(cart[id])q.append(m,el("b",cart[id]));q.append(p);q.onclick=e=>e.stopPropagation();c.append(n,q);
