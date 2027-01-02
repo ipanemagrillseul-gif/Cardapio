@@ -3,15 +3,13 @@ window.CARNES={S:["소세지","Sausage"],F:["닭고기","Chicken"],G:["갈릭토
 // Sequência de carnes de cada menu (tela do churrasqueiro)
 window.SEQ={jantar_rodizio:"S F G A L C",jantar_1curso:"S F G A L C",jantar_steak:"C LS T",jantar_especial:"S F G A L C LS T",
  almoco_rodizio:"S F G A L C",almoco_1curso:"S F G A L C",almoco_A:"C T",almoco_B:"C LS",almoco_especial:"S F G A L C LS T"};
-const curso=(p,ko,en)=>[
- [p+"_especial",ko+" 슈하스코&스테이크 무한리필",en+" · Churrasco & Steak All You Can Eat"],
- [p+"_rodizio",ko+" 슈하스코 무한리필",en+" · Churrasco All You Can Eat"],
- [p+"_1curso",ko+" 슈하스코 기본코스",en+" · Churrasco 1 Course"]];
+const curso=(p,steaks)=>[
+ [p+"_especial","슈하스코&스테이크 무한리필","Churrasco & Steak All You Can Eat"],
+ [p+"_rodizio","슈하스코 무한리필","Churrasco All You Can Eat"],
+ [p+"_1curso","슈하스코 기본코스","Churrasco 1 Course"],...steaks];
 window.CATALOGO=[
- {aba:"churrasco",periodo:"almoco",t:"런치 슈하스코 · LUNCH CHURRASCO",i:curso("almoco","런치","Lunch")},
- {aba:"churrasco",periodo:"jantar",t:"디너 & 주말 · DINNER & WEEKEND",i:curso("jantar","디너","Dinner")},
- {aba:"steak",periodo:"almoco",t:"런치 스테이크 · LUNCH STEAK",i:[["almoco_A","런치A · 스테이크 2종","Lunch A · 2 Steaks"],["almoco_B","런치B · 스테이크 2종","Lunch B · 2 Steaks"]]},
- {aba:"steak",periodo:"jantar",t:"디너 스테이크 · DINNER STEAK",i:[["jantar_steak","디너 스테이크 기본코스","Dinner · Steak Menu 1 Course"]]},
+ {aba:"churrasco",periodo:"almoco",t:"",i:curso("almoco",[["almoco_A","A · 스테이크 2종","A · 2 Steaks"],["almoco_B","B · 스테이크 2종","B · 2 Steaks"]])},
+ {aba:"churrasco",periodo:"jantar",t:"",i:curso("jantar",[["jantar_steak","스테이크 기본코스","Steak Menu 1 Course"]])},
  {aba:"kids",t:"키즈 · KIDS",i:[["kids_pre","키즈 (36개월~미취학)","Kids (36 months to preschool)"],["kids_primario","키즈 (초등학생)","Kids (elementary school)"]]},
  {aba:"drinks",t:"탄산음료 · SOFT DRINKS",i:[["bebida_guarana","과라나","Guarana"],["bebida_coca","코카콜라","Coca-Cola"],["bebida_coca_zero","제로콜라","Zero-Cola"],["bebida_sprite","스프라이트","Sprite"],["bebida_fanta_laranja","환타 오렌지","Fanta Orange"],["bebida_fanta_uva","환타 포도","Fanta Grape"]]},
  {aba:"drinks",t:"주스 · JUICES",i:[["bebida_suco_laranja","오렌지주스","Orange Juice"],["bebida_suco_manga","망고주스","Mango Juice"]]},

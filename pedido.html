@@ -1,10 +1,14 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ipanema Grill · 주문 Order</title>
-<link rel="stylesheet" href="estilo.css?v=3"><style>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ipanema Grill · 주문 Order</title>
+<link rel="stylesheet" href="estilo.css?v=5"><style>
 .item{display:flex;gap:12px;align-items:center}.item .info{flex:1;min-width:0}.item img{width:46px;height:96px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
-.item .pr{color:var(--ouro);font-weight:800;margin-top:6px}.carnes{font-size:12px;color:var(--mut);margin-top:6px}
+.item .pr{font-size:18px;color:var(--ouro);font-weight:800;margin-top:6px}.carnes{font-size:12px;color:var(--mut);margin-top:6px}
 nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 .qt{display:flex;align-items:center;gap:8px}.qt button{width:40px;height:40px;padding:0;font-size:22px;border-radius:99px}.qt b{min-width:18px;text-align:center}
-.esp{border-color:var(--ouro);background:linear-gradient(150deg,#3a2d05,var(--card) 65%)}.selo{font-size:11px;background:var(--ouro);color:#111;border-radius:6px;padding:2px 6px;font-weight:800}
+.card.item{transition:transform .18s ease-in,border-color .15s}.card.sel{border:2px solid var(--ouro);background:linear-gradient(150deg,#3a2d05,var(--card) 65%)}
+.card.vira{transform:perspective(900px) rotateY(90deg)}.card.flip{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.selo{display:inline-block;font-size:17px;background:var(--ouro);color:#111;border-radius:8px;padding:4px 10px;font-weight:900;margin-bottom:8px}
+.dica{font-size:12px;color:var(--ouro);opacity:.8;margin-top:8px}
+.verso{display:block}.verso p{margin:8px 0;font-size:14px;line-height:1.45}.verso h4{margin:12px 0 4px;color:var(--ouro);font-size:12px}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%)}
 #bar button{display:block;width:100%;max-width:616px;margin:auto;padding:15px;font-size:17px;box-shadow:0 6px 18px #0009}
 #ov{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
@@ -14,7 +18,7 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 <main><p id="aviso" class="aviso" hidden>테이블의 QR 코드를 스캔해 주세요.<br>Please scan the QR code on your table.</p><div id="lista"></div><p style="text-align:center"><a id="menu" href="index.html">📖 메뉴판 보기 · View full menu</a></p></main>
 <div id="bar" hidden><button class="ok" id="ver"></button></div>
 <div id="ov" hidden><div id="box"><div id="txt"></div><div class="row"><button id="fechar">닫기 · Close</button><button class="ok" id="enviar">주문하기 · Order</button></div></div></div>
-<script src="precos.js?v=3"></script><script src="catalogo.js?v=3"></script><script src="fotos.js?v=3"></script>
+<script src="precos.js?v=3"></script><script src="catalogo.js?v=5"></script><script src="fotos.js?v=3"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getFirestore,collection,addDoc,doc,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
@@ -31,25 +35,36 @@ let cart=ler("c"+mesa,{}),meus=ler("m"+mesa,[]).filter(p=>Date.now()-p.t<3*3600e
 for(const id in cart)if(!disp[id])delete cart[id];
 $("mesa").textContent=valida?mesa:"?";$("aviso").hidden=valida;$("call").disabled=!valida;
 $("menu").href="index.html"+(valida?"?loja="+LOJA+"&m="+mesa:"");
-const ABAS=[["churrasco","슈하스코<br>Churrasco"],["steak","스테이크<br>Steak"],["drinks","음료<br>Drinks"],["wine","와인<br>Wine"],["kids","키즈<br>Kids"],["meus","내 주문<br>My order"]];
+const ABAS=[["churrasco","슈하스코<br>Churrasco"],["drinks","음료<br>Drinks"],["wine","와인<br>Wine"],["kids","키즈<br>Kids"],["meus","내 주문<br>My order"]];
 for(const [k,t] of ABAS){const b=btn("",()=>{aba=k;pinta();scrollTo(0,0)});b.innerHTML=t;b.dataset.k=k;$("abas").append(b)}
 const total=c=>Object.entries(c).reduce((a,[id,q])=>a+preco(id)*q,0);
 const linhas=c=>Object.entries(c).filter(([id])=>NOMES[id]).map(([id,q])=>{const r=el("div",null,"linha");r.append(el("p",q+" × "+NOMES[id].ko+" / "+NOMES[id].en),el("b",won(preco(id)*q)));return r});
 function muda(id,d){const v=Math.max(0,Math.min(20,(cart[id]||0)+d));if(v)cart[id]=v;else delete cart[id];gravar("c"+mesa,cart);pinta()}
-function item(id,ko,en){const c=el("div",null,"card item"+(id.endsWith("_especial")?" esp":""));
+// verso da carta: textos do cardápio impresso
+const DESC={
+ especial:["슈하스코와 스테이크를 모두 경험할 수 있는 메뉴","Enjoy both churrasco and steak."],
+ churrasco:["꼬치에 끼워 숯불에 구운 브라질식 바베큐","Brazilian barbecue grilled on skewers over charcoal."],
+ steak:["그릴에 하나씩 정성을 다해 구운 스테이크","Steaks grilled one by one with care."]};
+const viradas=new Set();
+function verso(id,ko,en){const v=el("div",null,"info verso"),d=DESC[id.endsWith("_especial")?"especial":/_(steak|A|B)$/.test(id)?"steak":"churrasco"];
+ v.append(el("h3",ko),el("small",en),el("p",d[0]),el("p",d[1]),el("h4","고기 · MEATS"),el("p",SEQ[id].split(" ").map(k=>CARNES[k][0]+" "+CARNES[k][1]).join(" · ")));
+ if(id.endsWith("_rodizio"))v.append(el("p","* 스테이크는 1회 더 리필 가능합니다 · Steak can be refilled once more."));
+ v.append(el("h4","기본 제공 · INCLUDED"),el("p","소고기볶음밥 · 야채샐러드 · 감자샐러드 · 비나그래찌 · 무 피클 · 구운파인애플 · 이과수커피"),el("p","Fried rice · Vegetable salad · Potato salad · Vinagrete · Radish pickles · Grilled pineapple · Iguacu coffee"),
+  el("p","⏱ 이용시간 80분 · Service time 80 minutes"),el("small","원산지 · 소고기: 호주산, 미국산 / 닭고기: 브라질 / 소세지: 국내산돈육 / 파인애플: 미국산, 필리핀 / 김치, 쌀, 야채: 국내산"),el("div","↻ 돌아가기 · Tap to turn back","dica"));return v}
+function item(id,ko,en){const virada=viradas.has(id),c=el("div",null,"card item"+(cart[id]||virada?" sel":"")+(SEQ[id]?" flip":""));
  if(FOTOS[id]){const i=el("img");i.src=FOTOS[id];i.alt="";c.append(i)}
- const n=el("div",null,"info");if(id.endsWith("_especial"))n.append(el("span","스페셜 SPECIAL","selo"));
- n.append(el("h3",ko),el("small",en));
- if(SEQ[id])n.append(el("div",SEQ[id].split(" ").map(k=>CARNES[k][1]).join(" · "),"carnes"));
- n.append(el("div",won(preco(id)),"pr"));
+ let n;if(virada)n=verso(id,ko,en);else{n=el("div",null,"info");if(id.endsWith("_especial"))n.append(el("div","스페셜 메뉴 SPECIAL MENU","selo"));
+  n.append(el("h3",ko),el("small",en),el("div",won(preco(id)),"pr"));if(SEQ[id])n.append(el("div","↻ 눌러서 설명 보기 · Tap for details","dica"))}
  const q=el("div",null,"qt"),m=btn("−",()=>muda(id,-1)),p=btn("+",()=>muda(id,1));m.disabled=!valida||!cart[id];p.disabled=!valida;
- if(cart[id])q.append(m,el("b",cart[id]));q.append(p);c.append(n,q);return c}
+ if(cart[id])q.append(m,el("b",cart[id]));q.append(p);q.onclick=e=>e.stopPropagation();c.append(n,q);
+ if(SEQ[id])c.onclick=()=>{c.classList.add("vira");setTimeout(()=>{virada?viradas.delete(id):(viradas.clear(),viradas.add(id));pinta()},180)};
+ return c}
 function pinta(){
  [...$("abas").children].forEach(b=>b.classList.toggle("on",b.dataset.k===aba));
  const L=$("lista");L.replaceChildren();
  if(aba==="meus"){if(!meus.length)L.append(el("p","아직 주문이 없습니다 · No orders yet"));
   else{L.append(el("h2","이 휴대폰에서 보낸 주문 · Sent from this phone"));for(const p of [...meus].reverse()){const c=el("div",null,"card");c.append(el("small",new Date(p.t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})),...linhas(p.itens));L.append(c)}}}
- else for(const g of grupos.filter(g=>g.aba===aba)){L.append(el("h2",g.t));g.i.forEach(([id,ko,en])=>L.append(item(id,ko,en)))}
+ else for(const g of grupos.filter(g=>g.aba===aba)){if(g.t)L.append(el("h2",g.t));g.i.forEach(([id,ko,en])=>L.append(item(id,ko,en)))}
  const n=Object.values(cart).reduce((a,b)=>a+b,0);$("bar").hidden=!n||!valida;$("ver").textContent="🛒 "+n+" · 주문 확인 Review · "+won(total(cart))}
 // tempo da mesa
 function tempo(){$("tempo").replaceChildren(...(inicio&&Date.now()-inicio.toMillis()<3*3600e3?[relogio(inicio)]:[]))}
