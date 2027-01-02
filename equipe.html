@@ -1,19 +1,24 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ipanema · 직원 Staff</title>
 <link rel="stylesheet" href="estilo.css?v=3"><style>
 .c h3{font-size:24px;color:var(--ouro)}.c p{margin:6px 0;font-size:16px}.chamar{background:#4a1c1c}.novo{border:2px solid var(--ouro)}.val{font-size:22px;font-weight:800}
+#ov{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+#box{background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;max-height:90vh;overflow:auto}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:6px}.op button.on{background:var(--ouro);color:#111;font-weight:800}
+.st{display:flex;align-items:center;gap:6px;white-space:nowrap}.st button{width:38px;height:38px;padding:0}
 #off{background:#b3261e;padding:8px;text-align:center}
 </style></head><body>
 <div class="top"><header><b>직원 Staff · 신촌</b><span><button id="som" hidden>🔕 Sound</button> <button id="sair" hidden>Logout</button></span></header><nav id="abas" hidden></nav></div>
 <div id="off" hidden>⚠️ 연결 끊김 · Offline</div>
-<main><form id="f" hidden><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="senha" type="password" placeholder="비밀번호 · Password" autocomplete="current-password" required><button class="ok">로그인 · Login</button><p id="erro"></p></form><div id="lista"></div></main>
+<main><form id="f" hidden><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="senha" type="text" placeholder="비밀번호 · Password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="ok">로그인 · Login</button><p id="erro"></p></form><div id="lista"></div></main>
+<div id="ov" hidden><div id="box"></div></div>
 <script src="precos.js?v=3"></script><script src="catalogo.js?v=3"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,doc,query,where,orderBy,onSnapshot,updateDoc,deleteDoc,runTransaction,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {getFirestore,collection,doc,query,where,orderBy,onSnapshot,updateDoc,writeBatch,runTransaction,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import {firebaseConfig,LOJA,$,el,btn,NOMES,won,preco,qtd,hora,inicioDoDia,relogio,restam,bip,ligarSom} from "./comum.js?v=3";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-let pedidos=[],mesas={},aba="pedidos",parar=[],dia=0,vistos=null;
+let pedidos=[],mesas={},fechados=[],aba="pedidos",parar=[],dia=0,vistos=null;
 ligarSom($("som"));
 const erro=e=>{console.error(e);alert("저장 실패 · Not saved ("+(e.code||e.message)+")")};
 const ref=id=>doc(db,"pedidos",id),mesaRef=m=>doc(db,"mesas",LOJA+"_"+m);
@@ -35,8 +40,38 @@ function cartao(p){const novo=p.status==="novo",c=el("div",null,"card c"+(p.tipo
   else if(!p.lancado)r.append(btn("취소 · Cancel",()=>confirm(p.mesa+" 취소? Cancel order?")&&muda(p,{status:"cancelado"})),btn("💳 포스 입력 완료 · Entered in POS",()=>muda(p,{lancado:true}),"ok"));
   else r.append(btn("↩ 입력 취소 · Undo POS",()=>muda(p,{lancado:false})))}
  c.append(r);return c}
-function encerrar(m){const falta=daSessao(m).filter(p=>!p.lancado).length;
- if(confirm(m+" 테이블 마감? Close table?"+(falta?"\n⚠️ "+falta+" 건 미입력 · not entered in POS":"")))deleteDoc(mesaRef(m)).catch(erro)}
+const PAG=[["card","💳 카드 Card"],["cash","💵 현금 Cash"],["transfer","🏦 계좌이체 Transfer"],["pay","📱 간편결제 Kakao/Naver Pay"]];
+const nomePag=k=>(PAG.find(p=>p[0]===k)||[0,k])[1];
+const fecha=()=>{if(!$("ov").hidden)history.back()};addEventListener("popstate",()=>$("ov").hidden=true);
+const linha=(a,b,c)=>{const r=el("div",null,"linha");r.append(el("p",a),el("b",b,c));return r};
+function somar(ps){const itens={},vals={};ps.forEach(p=>{for(const id in p.itens){const q=qtd(p.itens[id]);itens[id]=(itens[id]||0)+q;vals[id]=(vals[id]||0)+q*((p.precos||{})[id]??preco(id))}});return{itens,vals,sub:Object.values(vals).reduce((a,v)=>a+v,0)}}
+function encerrar(m){const ps=daSessao(m),{itens,vals,sub}=somar(ps),serv={};let pag=null,desc=0;
+ const falta=ps.filter(p=>!p.lancado).length,novos=pedidos.filter(p=>p.mesa===m&&p.tipo==="pedido"&&p.status==="novo").length;
+ const unit=id=>itens[id]?vals[id]/itens[id]:0,valServ=()=>Math.round(Object.entries(serv).reduce((a,[id,q])=>a+unit(id)*q,0));
+ const total=()=>Math.max(0,sub-valServ()-desc);
+ const resumo=el("div"),ok=btn("✓ 결제 완료 · Close table",gravar,"ok");
+ function conta(){resumo.replaceChildren(linha("소계 Subtotal",won(sub)),linha("서비스 Service","−"+won(valServ())),linha("할인 Discount","−"+won(Math.min(desc,sub-valServ()))),linha("받을 금액 To pay",won(total()),"val"));ok.disabled=!pag}
+ const box=$("box");box.replaceChildren(el("h3",m+" · 테이블 마감 Close table"));
+ if(novos)box.append(el("p","⚠️ 확인 안 한 주문 "+novos+"건 · orders not confirmed","aviso"));
+ if(falta)box.append(el("p","⚠️ 포스 미입력 "+falta+"건 · not entered in POS","aviso"));
+ box.append(el("h2","서비스 (무료) · FREE ITEMS"));
+ for(const id in itens){const r=el("div",null,"linha"),n=el("b","0"),s=el("div",null,"st");
+  const muda=d=>{serv[id]=Math.max(0,Math.min(itens[id],(serv[id]||0)+d));n.textContent=serv[id];if(!serv[id])delete serv[id];conta()};
+  s.append(btn("−",()=>muda(-1)),n,btn("+",()=>muda(1)));r.append(el("p",itens[id]+" × "+(NOMES[id]?NOMES[id].ko+" / "+NOMES[id].en:id)),s);box.append(r)}
+ box.append(el("h2","할인 · DISCOUNT (₩)"));
+ const inp=el("input");inp.type="number";inp.min=0;inp.inputMode="numeric";inp.placeholder="0";inp.oninput=()=>{desc=Math.max(0,Math.round(Number(inp.value)||0));conta()};
+ const atalhos=el("div",null,"row");[0,5,10].forEach(p=>atalhos.append(btn(p+"%",()=>{desc=Math.round((sub-valServ())*p/100);inp.value=desc;conta()})));box.append(inp,atalhos);
+ box.append(el("h2","결제 방법 · PAYMENT"));const op=el("div",null,"op");
+ PAG.forEach(([k,t])=>{const b=btn(t,()=>{pag=k;[...op.children].forEach(x=>x.classList.toggle("on",x===b));conta()});op.append(b)});
+ const r=el("div",null,"row");r.append(btn("닫기 · Back",fecha),ok);box.append(op,resumo,r);conta();
+ history.pushState({ov:1},"");$("ov").hidden=false;
+ function gravar(){if(!mesas[m]||JSON.stringify(somar(daSessao(m)).itens)!==JSON.stringify(itens)){alert("주문이 변경되었습니다 · Table changed, open it again");fecha();return}
+  ok.disabled=true;const x=mesas[m],b=writeBatch(db);
+  b.set(doc(db,"fechamentos",x.sessao),{loja:LOJA,mesa:m,sessao:x.sessao,inicio:x.inicio,itens,subtotal:sub,servico:serv,valorServico:valServ(),desconto:Math.min(desc,sub-valServ()),total:total(),pagamento:pag,criado:serverTimestamp()});
+  b.delete(mesaRef(m));b.commit().catch(erro);fecha()}}
+function reabrir(f){if(mesas[f.mesa]){alert(f.mesa+" 사용 중 · table is in use");return}
+ if(!confirm(f.mesa+" 다시 열기? Reopen table?"))return;const b=writeBatch(db);
+ b.set(mesaRef(f.mesa),{loja:LOJA,mesa:f.mesa,sessao:f.sessao,inicio:f.inicio,servido:{}});b.delete(doc(db,"fechamentos",f.id));b.commit().catch(erro)}
 function cartaoMesa(m){const c=el("div",null,"card c"),ps=daSessao(m),h=el("div",null,"linha");h.append(el("h3",m),el("small","시작 "+hora(mesas[m].inicio)),relogio(mesas[m].inicio));c.append(h);
  const soma={};ps.forEach(p=>{for(const id in p.itens)soma[id]=(soma[id]||0)+qtd(p.itens[id])});
  c.append(...itensDe({itens:soma}),el("div",won(ps.reduce((a,p)=>a+valor(p),0)),"val"));
@@ -49,14 +84,19 @@ function pinta(){
  const bloco=(t,l,f)=>{L.append(el("h2",t),...(l.length?l.map(f):[el("p","—")]))};
  if(aba==="pedidos"){bloco("새 주문 · NEW",novos,cartao);bloco("포스 입력 대기 · TO ENTER IN POS",falta,cartao)}
  else if(aba==="mesas")bloco("사용 중 · OPEN TABLES",abertas,cartaoMesa);
- else{const f=feitos(),tot=l=>l.reduce((a,p)=>a+valor(p),0),c=el("div",null,"card");
-  for(const [t,v] of [["오늘 합계 · Today total",tot(f)],["포스 입력 · Entered in POS",tot(f.filter(p=>p.lancado))],["미입력 · Not entered",tot(f.filter(p=>!p.lancado))]]){const r=el("div",null,"linha");r.append(el("p",t),el("div",won(v),"val"));c.append(r)}
-  L.append(c);const porMesa={};f.forEach(p=>porMesa[p.mesa]=(porMesa[p.mesa]||0)+valor(p));
-  bloco("테이블별 · BY TABLE",Object.entries(porMesa).sort((a,b)=>b[1]-a[1]),([m,v])=>{const r=el("div",null,"card linha");r.append(el("b",m),el("b",won(v)));return r});
-  bloco("입력 완료 · ENTERED",f.filter(p=>p.lancado),cartao)}}
+ else{const f=feitos(),s=k=>fechados.reduce((a,x)=>a+(x[k]||0),0),c=el("div",null,"card");
+  const aberto=abertas.reduce((a,m)=>a+somar(daSessao(m)).sub,0);
+  c.append(linha("받은 금액 · Received",won(s("total")),"val"));
+  PAG.forEach(([k,t])=>c.append(linha("　"+t,won(fechados.filter(x=>x.pagamento===k).reduce((a,x)=>a+x.total,0)))));
+  c.append(linha("서비스 · Service (free)",won(s("valorServico"))),linha("할인 · Discount",won(s("desconto"))),linha("사용 중 · Still open",won(aberto),"val"),linha("포스 미입력 · Not entered in POS",f.filter(p=>!p.lancado).length+"건"));
+  L.append(c);
+  bloco("마감 테이블 · CLOSED TABLES",fechados,x=>{const d=el("div",null,"card c"),t=el("div",null,"linha");t.append(el("h3",x.mesa),el("small",hora(x.criado)),el("b",won(x.total),"val"));
+   const r=el("div",null,"row");r.append(btn("↩ 다시 열기 · Reopen",()=>reabrir(x)));d.append(t,el("p",nomePag(x.pagamento)+(x.valorServico?" · 서비스 "+won(x.valorServico):"")+(x.desconto?" · 할인 "+won(x.desconto):"")),r);return d});
+  bloco("입력 완료 · ENTERED IN POS",f.filter(p=>p.lancado),cartao)}}
 function ouvir(){parar.forEach(f=>f());vistos=null;dia=+inicioDoDia();
  const falhou=e=>{$("lista").replaceChildren(el("p","⚠️ 권한 없음 · No permission ("+e.code+")"))};
- parar=[onSnapshot(query(collection(db,"pedidos"),where("criado",">=",Timestamp.fromDate(inicioDoDia())),orderBy("criado","desc")),{includeMetadataChanges:true},s=>{
+ parar=[onSnapshot(query(collection(db,"fechamentos"),where("criado",">=",Timestamp.fromDate(inicioDoDia())),orderBy("criado","desc")),s=>{fechados=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})})).filter(x=>x.loja===LOJA);pinta()},falhou),
+  onSnapshot(query(collection(db,"pedidos"),where("criado",">=",Timestamp.fromDate(inicioDoDia())),orderBy("criado","desc")),{includeMetadataChanges:true},s=>{
    $("off").hidden=!s.metadata.fromCache;pedidos=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})})).filter(p=>(p.loja||LOJA)===LOJA);
    const novos=pedidos.filter(p=>p.status==="novo");if(vistos&&novos.some(p=>!vistos.has(p.id)))bip();
    if(vistos||!s.metadata.fromCache)vistos=new Set(novos.map(p=>p.id));pinta()},falhou),
