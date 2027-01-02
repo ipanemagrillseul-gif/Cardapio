@@ -23,15 +23,15 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 #ov{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
 #box{background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;max-height:85vh;overflow:auto}
 </style></head><body>
-<div class="top"><header><div><b>IPANEMA GRILL</b><br><small><span id="rmesa"></span> <b id="mesa">?</b></small> <span id="tempo"></span></div><span class="acoes"><button id="lingua" lang="en"></button><button id="call"></button></span></header><nav id="abas"></nav></div>
+<div class="top"><header><div><b>IPANEMA GRILL</b><br><small><span id="rmesa"></span> <b id="mesa">?</b></small></div><span class="acoes"><button id="lingua" lang="en"></button><button id="call"></button></span></header><nav id="abas"></nav></div>
 <main><p id="aviso" class="aviso" hidden></p><div id="lista"></div><p style="text-align:center"><a id="menu" href="index.html"></a></p></main>
 <div id="bar" hidden><button class="ok" id="ver"></button></div>
 <div id="ov" hidden><div id="box"><div id="txt"></div><div class="row"><button id="fechar"></button><button class="ok" id="enviar"></button></div></div></div>
 <script src="precos.js?v=3"></script><script src="catalogo.js?v=5"></script><script src="fotos.js?v=3"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getFirestore,collection,addDoc,doc,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
-import {firebaseConfig,LOJA,$,el,btn,NOMES,won,preco,relogio} from "./comum.js?v=3";
+import {getFirestore,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
+import {firebaseConfig,LOJA,$,el,btn,NOMES,won,preco} from "./comum.js?v=3";
 // idioma: coreano por padrão; inglês só se o cliente pedir
 let en=false;try{en=localStorage.getItem("lingua")==="en"}catch(e){}
 const T=(ko,ing)=>en?ing:ko;
@@ -46,7 +46,7 @@ const almoco=ehAlmoco(),periodo=almoco?"almoco":"jantar";
 const grupos=CATALOGO.filter(g=>!g.periodo||g.periodo===periodo);
 const disp={};grupos.forEach(g=>g.i.forEach(([id])=>disp[id]=1));
 const ler=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}},gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cart=ler("c"+mesa,{}),meus=ler("m"+mesa,[]).filter(p=>Date.now()-p.t<3*3600e3),inicio=null,aba="churrasco",enviando=false;
+let cart=ler("c"+mesa,{}),meus=ler("m"+mesa,[]).filter(p=>Date.now()-p.t<3*3600e3),aba="churrasco",enviando=false;
 for(const id in cart)if(!disp[id])delete cart[id];
 $("mesa").textContent=valida?mesa:"?";$("aviso").hidden=valida;$("call").disabled=!valida;
 $("menu").href="index.html"+(valida?"?loja="+LOJA+"&m="+mesa:"");
@@ -88,10 +88,6 @@ function pinta(){
   else{L.append(el("h2",T("이 휴대폰에서 보낸 주문","Sent from this phone")));for(const p of [...meus].reverse()){const c=el("div",null,"card");c.append(el("small",new Date(p.t).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})),...linhas(p.itens));L.append(c)}}}
  else for(const g of grupos.filter(g=>g.aba===aba)){if(g.t)L.append(el("h2",titulo(g.t)));g.i.forEach(([id,ko,ing])=>L.append(item(id,ko,ing)))}
  const n=Object.values(cart).reduce((a,b)=>a+b,0);$("bar").hidden=!n||!valida;$("ver").textContent="🛒 "+n+" · "+T("주문 확인","Review order")+" · "+won(total(cart))}
-// tempo da mesa
-function tempo(){$("tempo").replaceChildren(...(inicio&&Date.now()-inicio.toMillis()<3*3600e3?[relogio(inicio)]:[]));const r=$("tempo").firstChild;if(r){const s=r.textContent;r.textContent=en?s.replace("분 min"," min").replace("분 초과 over"," min over"):s.replace(" min","").replace(" over","")}}
-async function lerMesa(){if(!valida||document.hidden)return;try{const s=await getDoc(doc(db,"mesas",LOJA+"_"+mesa));inicio=s.exists()?s.data().inicio:null;tempo()}catch(e){console.error(e)}}
-lerMesa();setInterval(lerMesa,30000);document.addEventListener("visibilitychange",lerMesa);
 setInterval(()=>{if(ehAlmoco()!==almoco)location.reload()},30000);
 // janela (o botão voltar do celular fecha a janela)
 const abre=(filhos,envia)=>{$("txt").replaceChildren(...filhos);$("enviar").hidden=!envia;$("enviar").disabled=false;if($("ov").hidden){history.pushState({ov:1},"");$("ov").hidden=false}};
@@ -105,6 +101,6 @@ $("enviar").onclick=async()=>{if(enviando)return;if(ehAlmoco()!==almoco){locatio
  try{const itens={...cart};await grava("pedido",itens);meus.push({t:Date.now(),itens});gravar("m"+mesa,meus);cart={};gravar("c"+mesa,cart);pinta();abre([el("h3",T("✅ 주문이 전달되었습니다","✅ Your order has been sent"))],false)}
  catch(e){console.error(e);abre(falha(),false)}enviando=false};
 $("call").onclick=async()=>{$("call").disabled=true;try{await grava("chamar",{});abre([el("h3",T("🔔 직원을 호출했습니다","🔔 Staff has been called"))],false)}catch(e){console.error(e);abre(falha(),false)}setTimeout(()=>$("call").disabled=false,30000)};
-$("lingua").onclick=()=>{en=!en;try{localStorage.setItem("lingua",en?"en":"ko")}catch(e){}textos();pinta();tempo()};
+$("lingua").onclick=()=>{en=!en;try{localStorage.setItem("lingua",en?"en":"ko")}catch(e){}textos();pinta()};
 textos();pinta();
 </script></body></html>
