@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ipanema Grill · 주문 Order</title>
-<link rel="stylesheet" href="estilo.css?v=5"><style>
+<link rel="stylesheet" href="estilo.css?v=6"><style>
 .item{display:flex;gap:12px;align-items:center}.item .info{flex:1;min-width:0}.item img{width:46px;height:96px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
 .item .pr{font-size:18px;color:var(--ouro);font-weight:800;margin-top:6px}.carnes{font-size:12px;color:var(--mut);margin-top:6px}
 nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
@@ -7,9 +7,9 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 .card.item{transition:transform .18s ease-in,border-color .15s}.card.sel{border:2px solid var(--ouro);background:linear-gradient(150deg,#3a2d05,var(--card) 65%)}
 .card.vira{transform:perspective(900px) rotateY(90deg)}.card.flip{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* especial: azul do menu impresso, moldura fina dupla e título entre filetes */
-.item.esp{position:relative;flex-direction:column;text-align:center;gap:10px;padding:22px 18px 18px;background:radial-gradient(120% 90% at 50% 0,#251069,#0f0340 70%);border:1px solid #ffc80099}
+.item.esp{position:relative;flex-direction:column;text-align:center;gap:10px;padding:22px 18px 18px;background:linear-gradient(155deg,#5c4a0a,#2b3025 45%,var(--card) 80%);border:1px solid #ffc80099}
 .item.esp::before{content:"";position:absolute;inset:6px;border:1px solid #ffc80045;border-radius:11px;pointer-events:none}
-.item.esp.sel{border:2px solid var(--ouro);background:radial-gradient(120% 90% at 50% 0,#36198f,#140552 70%)}
+.item.esp.sel{border:2px solid var(--ouro);background:linear-gradient(155deg,#735c0c,#37391f 45%,var(--card) 80%)}
 .item.esp>*{position:relative}.item.esp .info{align-self:stretch}.item.esp .qt{justify-content:center}
 .titulo{display:flex;align-items:center;gap:10px;color:var(--ouro);font:700 22px "Noto Serif KR",Batang,serif;justify-content:center;white-space:nowrap}
 .titulo::before,.titulo::after{content:"";flex:1;max-width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--ouro))}.titulo::after{transform:scaleX(-1)}
