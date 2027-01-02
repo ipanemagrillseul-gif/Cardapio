@@ -12,6 +12,7 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 .item.esp.sel{border:2px solid var(--ouro);background:linear-gradient(155deg,#735c0c,#37391f 45%,var(--card) 80%)}
 .item.esp>*{position:relative}.item.esp .info{align-self:stretch}.item.esp .qt{justify-content:center}
 .acoes{display:flex;gap:6px;align-items:center}#lingua{font-size:12px;padding:8px 10px;border-color:#ffffff40;color:#fff}#call{padding:8px 10px;font-size:14px}
+#menu{display:block;margin:0 0 12px;padding:13px;border:1px solid var(--ouro);border-radius:14px;text-align:center;text-decoration:none;font-weight:700;color:var(--ouro)}
 .titulo{margin-bottom:10px;display:flex;align-items:center;gap:10px;color:var(--ouro);font:700 22px "Noto Serif KR",Batang,serif;justify-content:center;white-space:nowrap}
 .titulo::before,.titulo::after{content:"";flex:1;max-width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--ouro))}.titulo::after{transform:scaleX(-1)}
 .sub{color:var(--ouro);font-size:10px;letter-spacing:.42em;padding-left:.42em;margin:3px 0 12px;opacity:.85}
@@ -24,7 +25,7 @@ nav{gap:4px}nav button{min-width:0;padding:7px 1px;font-size:11px}
 #box{background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:640px;max-height:85vh;overflow:auto}
 </style></head><body>
 <div class="top"><header><div><b>IPANEMA GRILL</b><br><small><span id="rmesa"></span> <b id="mesa">?</b></small></div><span class="acoes"><button id="lingua" lang="en"></button><button id="call"></button></span></header><nav id="abas"></nav></div>
-<main><p id="aviso" class="aviso" hidden></p><div id="lista"></div><p style="text-align:center"><a id="menu" href="index.html"></a></p></main>
+<main><p id="aviso" class="aviso" hidden></p><a id="menu" href="index.html"></a><div id="lista"></div></main>
 <div id="bar" hidden><button class="ok" id="ver"></button></div>
 <div id="ov" hidden><div id="box"><div id="txt"></div><div class="row"><button id="fechar"></button><button class="ok" id="enviar"></button></div></div></div>
 <script src="precos.js?v=3"></script><script src="catalogo.js?v=5"></script><script src="fotos.js?v=3"></script>
@@ -78,7 +79,7 @@ function textos(){
  $("lingua").textContent=T("🌐 English","🌐 한국어");$("rmesa").textContent=T("테이블","Table");
  $("call").textContent=T("🔔 직원 호출","🔔 Call staff");
  $("aviso").textContent=T("테이블의 QR 코드를 스캔해 주세요.","Please scan the QR code on your table.");
- $("menu").textContent=T("📖 메뉴판 보기","📖 View full menu");
+ $("menu").textContent=T("📖 전체 메뉴 보기","📖 View full menu");
  $("fechar").textContent=T("닫기","Close");$("enviar").textContent=T("주문하기","Order");
  ABAS.forEach(([k,ko,ing],i)=>$("abas").children[i].textContent=T(ko,ing))}
 function pinta(){
